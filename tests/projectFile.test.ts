@@ -78,8 +78,16 @@ describe('building project file: refusals', () => {
     refused('x'.repeat(2_000_001), /too large/);
   });
 
+  it('keeps the lower statuses a value already had (the example house\'s unverified and illustrative values)', () => {
+    const example = createExampleHouse(BUILT_IN_MATERIALS);
+    const reopened = parseProject(serializeProject(example, BUILT_IN_MATERIALS), BUILT_IN_MATERIALS);
+    if (!reopened.ok) throw new Error(reopened.error);
+    expect(reopened.project.components).toEqual(example.components);
+  });
+
   it('a documented value cannot claim to be verified, and needs its fields', () => {
-    refused(mutate((f) => (f.project.components.find((c: any) => c.id === 'c8').uValue.status = 'verified')), /user-defined documented values/);
+    refused(mutate((f) => (f.project.components.find((c: any) => c.id === 'c8').uValue.status = 'verified')), /cannot mark a value verified/);
+    refused(mutate((f) => (f.project.components.find((c: any) => c.id === 'c8').uValue.status = 'approved')), /status/);
     refused(mutate((f) => delete f.project.components.find((c: any) => c.id === 'c8').uValue.source), /source/);
     refused(mutate((f) => (f.project.components.find((c: any) => c.id === 'c8').uValue.valueType = 'guessed')), /value type/);
   });

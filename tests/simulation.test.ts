@@ -3,7 +3,7 @@
  * Weather and opening values are SYNTHETIC; materials are the illustrative built-in ones.
  */
 import { describe, expect, it } from 'vitest';
-import { calculateEnvelope, updateComponent } from '../src/envelope';
+import { calculateEnvelope, createExampleHouse, updateComponent } from '../src/envelope';
 import type { BuildingProject } from '../src/envelope';
 import { AIR_HEAT_CAPACITY_J_PER_M3K, DEFAULT_SIMULATION_SETTINGS, DEFAULT_SOIL, runSimulation, validateSettings } from '../src/simulation';
 import type { SimulationResult, SimulationSettings } from '../src/simulation';
@@ -136,6 +136,13 @@ describe('physical behaviour', () => {
     const coarse = run(completeExample(), synthetic, { stepsPerHour: 12 });
     const fine = run(completeExample(), synthetic, { stepsPerHour: 60, maxCellThicknessM: 0.01 });
     expect(Math.abs(coarse.annual.coolingKWh / fine.annual.coolingKWh - 1)).toBeLessThan(0.01);
+  });
+});
+
+describe('the example house', () => {
+  it('can be simulated as loaded, without entering anything', () => {
+    const outcome = runSimulation(createExampleHouse(MATERIALS), MATERIALS, syntheticWeather(), DEFAULT_SIMULATION_SETTINGS);
+    expect(outcome.ok).toBe(true);
   });
 });
 

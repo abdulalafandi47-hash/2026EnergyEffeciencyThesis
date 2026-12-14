@@ -11,6 +11,7 @@ import { BUILDING_EQUATIONS, buildBuildingReport, buildingReportFileBase, render
 import type { BuildingReportInput, ReportModel } from '../src/report';
 import buildingDoc from '../docs/building-envelope.md?raw';
 import { expectClose } from './helpers/helpers';
+import { incompleteExample } from './helpers/example';
 
 const at = new Date('2026-11-09T10:30:00Z');
 function inputFor(project: BuildingProject, title = '', notes = ''): BuildingReportInput {
@@ -26,7 +27,7 @@ describe('building report content', () => {
     const model = buildBuildingReport(input);
     expect(model.title).toBe('Building envelope calculation report');
     expect(model.banners.join(' ')).toMatch(/ILLUSTRATIVE example house/);
-    expect(model.banners.join(' ')).toMatch(/9 of 14 elements are NOT in the totals/);
+    expect(model.banners.join(' ')).toMatch(/2 of 14 elements are NOT in the totals/);
     expect(model.banners.join(' ')).toMatch(/not approved Cypriot design values/);
     const components = tableIn(model, 'components');
     expect(components.rows.map((r) => r[0])).toEqual(input.project.components.map((c) => c.name));
@@ -55,7 +56,7 @@ describe('building report content', () => {
   });
 
   it('documented window values appear with their source, and the user-defined banner appears', () => {
-    let p = createExampleHouse(BUILT_IN_MATERIALS);
+    let p = incompleteExample();
     const w = p.components.find((c) => c.id === 'c8') as Glazing;
     p = updateComponent(p, { ...w, uValue: { value: 1.6, unit: 'W/(m²·K)', source: 'Datasheet ABC-123 (test)', valueType: 'declared', status: 'user-defined' } });
     const model = buildBuildingReport(inputFor(p));

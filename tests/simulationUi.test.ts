@@ -44,7 +44,8 @@ describe('Dynamic simulation tab', () => {
   });
 
   it('lists what is missing instead of simulating an incomplete building', () => {
-    const { q } = setup(createExampleHouse(MATERIALS)); // windows have no U/g
+    const house = createExampleHouse(MATERIALS);
+    const { q } = setup({ ...house, components: house.components.map((c) => (c.type === 'window' ? { ...c, uValue: null } : c)) });
     click(q('sim-run'));
     expect(q('sim-errors').textContent).toMatch(/U-value/);
     expect(q('sim-kpis')).toBeNull();

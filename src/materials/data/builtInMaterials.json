@@ -217,5 +217,30 @@
       "Demonstration value only; use the manufacturer's declared value for any real product.",
       "Conductivity depends on product type, facings, thickness, blowing agent, temperature and ageing."
     ]
+  },
+  {
+    "id": "timber-softwood",
+    "name": "Timber, softwood (demonstration)",
+    "category": "Timber",
+    "lambdaWPerMK": 0.13,
+    "densityKgPerM3": 500,
+    "specificHeatJPerKgK": 1600,
+    "units": {
+      "conductivity": "W/(m·K)",
+      "density": "kg/m³",
+      "specificHeat": "J/(kg·K)"
+    },
+    "status": "illustrative",
+    "valueType": "unspecified",
+    "source": {
+      "type": "none",
+      "citation": "None. Representative order-of-magnitude value chosen by the developer for demonstration; not taken from a standard, datasheet or paper."
+    },
+    "conditions": "Not specified: species, moisture content, grain direction and mean temperature are undefined.",
+    "assumptionsAndLimitations": [
+      "Demonstration value only; not for design, compliance or thesis conclusions.",
+      "Conductivity of timber varies with species, density, moisture content and grain direction.",
+      "Used in the example house for a solid timber entrance door."
+    ]
   }
 ]

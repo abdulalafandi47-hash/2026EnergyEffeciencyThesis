@@ -14,6 +14,7 @@ export const CATEGORY_COLORS: Readonly<Record<string, string>> = {
   XPS: '#3fa796',
   'Mineral wool': '#f4c542',
   Polyurethane: '#f28f3b',
+  Timber: '#a0703c',
   Other: '#9b7fc4',
 };
 

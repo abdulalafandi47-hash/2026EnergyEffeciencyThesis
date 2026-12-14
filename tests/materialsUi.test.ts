@@ -69,7 +69,7 @@ describe('inspecting the material database', () => {
     openTab();
     expect(rows()).toHaveLength(BUILT_IN_MATERIALS.length);
     expect(q('.materials-panel .callout').textContent).toContain('NOT a certified source of design values');
-    expect(role('material-counts').textContent).toBe('9 records: 0 verified, 0 unverified, 9 illustrative, 0 user-defined (custom).');
+    expect(role('material-counts').textContent).toBe('10 records: 0 verified, 0 unverified, 10 illustrative, 0 user-defined (custom).');
     for (const m of BUILT_IN_MATERIALS) {
       const row = q(`tr[data-material="${m.id}"]`);
       expect(row.textContent).toContain(m.name);
@@ -101,7 +101,7 @@ describe('inspecting the material database', () => {
     expect(rows()).toHaveLength(0);
     expect(q('[data-role="material-table-host"]').textContent).toContain('No material matches the filter.');
     chooseValue(q('#db-status'), 'illustrative');
-    expect(rows()).toHaveLength(9);
+    expect(rows()).toHaveLength(BUILT_IN_MATERIALS.length);
   });
 
   it('exports the whole database, custom materials included, as JSON and CSV', () => {
@@ -113,10 +113,10 @@ describe('inspecting the material database', () => {
     expect(json?.mime).toBe('application/json');
     const all = [...BUILT_IN_MATERIALS, ...editor.getCustomMaterials()];
     expect(json?.text).toBe(exportMaterialsJson(all));
-    expect(JSON.parse(json?.text ?? '{}').count).toBe(10);
+    expect(JSON.parse(json?.text ?? '{}').count).toBe(BUILT_IN_MATERIALS.length + 1);
     expect(csv?.filename).toBe('materials-20261027-123045.csv');
     expect(csv?.text).toBe(exportMaterialsCsv(all));
-    expect(role('material-table-message').textContent).toContain('10 records');
+    expect(role('material-table-message').textContent).toContain(`${BUILT_IN_MATERIALS.length + 1} records`);
   });
 });
 

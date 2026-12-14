@@ -11,6 +11,7 @@ import type { ShellHandle } from '../src/ui/shell';
 import { memoryStore, STORAGE_KEYS } from '../src/ui/storage';
 import type { KeyValueStore } from '../src/ui/storage';
 import { chooseValue, click } from './helpers/ui';
+import { incompleteExample } from './helpers/example';
 
 let root: HTMLElement;
 let shell: ShellHandle | null = null;
@@ -131,8 +132,8 @@ describe('missing-data checklist', () => {
   it('the example house lists the windows and doors without U-values; a click puts the cursor in the U-value field', () => {
     const s = mount();
     s.setMode('building');
-    s.building()?.loadExample();
-    expect(todoNames()).toEqual(['South window 1', 'South glazed door', 'South window 2', 'North window', 'East window', 'West window', 'Entrance door']);
+    s.building()?.setProject(incompleteExample());
+    expect(todoNames()).toEqual(['South window 1', 'South glazed door', 'South window 2', 'North window', 'East window', 'West window', 'Entrance door (solid timber)']);
     expect(q(`${B}[data-role="b-todo"]`).textContent).toMatch(/Cannot be calculated in this stage: Ground floor slab/);
     click(q(`${B}.b-todo-item[data-component="c8"]`));
     expect(s.building()?.getSelected()).toBe('c8');
@@ -142,7 +143,7 @@ describe('missing-data checklist', () => {
   it('the g-value and shading boxes say they are optional (only U is required)', () => {
     const s = mount();
     s.setMode('building');
-    s.building()?.loadExample();
+    s.building()?.setProject(incompleteExample());
     s.building()?.select('c8');
     const notes = [...root.querySelectorAll(`${B}.doc-field .note`)].map((n) => n.textContent ?? '');
     expect(notes[0]).toMatch(/missing data until you enter/);
@@ -153,7 +154,7 @@ describe('missing-data checklist', () => {
   it('entering the value and its source removes the item', () => {
     const s = mount();
     s.setMode('building');
-    s.building()?.loadExample();
+    s.building()?.setProject(incompleteExample());
     click(q(`${B}.b-todo-item[data-component="c11"]`));
     const typeIn = (id: string, text: string): void => {
       const box = document.getElementById(id) as HTMLInputElement;
@@ -184,7 +185,7 @@ describe('missing-data checklist', () => {
   it('the Not included tab takes you to the same field', () => {
     const s = mount();
     s.setMode('building');
-    s.building()?.loadExample();
+    s.building()?.setProject(incompleteExample());
     click(q(`${B}#btab-not-included`));
     click(q(`${B}[data-role="not-included"] button[data-component="c14"]`));
     expect(s.building()?.getSelected()).toBe('c14');

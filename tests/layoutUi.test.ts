@@ -10,6 +10,7 @@ import type { ShellHandle } from '../src/ui/shell';
 import { memoryStore } from '../src/ui/storage';
 import type { HouseViewer, HouseViewerFactory, HouseViewPreset } from '../src/viewer3d';
 import { click, makeFake } from './helpers/ui';
+import { incompleteExample } from './helpers/example';
 
 let root: HTMLElement;
 let shell: ShellHandle | null = null;
@@ -58,7 +59,7 @@ describe('collapsible sidebar sections', () => {
 
   it('a folded editor opens when a component is selected or a checklist item is clicked', async () => {
     const s = await mount();
-    s.building()?.loadExample();
+    s.building()?.setProject(incompleteExample());
     const editorToggle = q(`${B}#b-h-editor .section-toggle`);
     click(editorToggle);
     expect(editorToggle.getAttribute('aria-expanded')).toBe('false');

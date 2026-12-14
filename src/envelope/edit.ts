@@ -4,7 +4,7 @@
  */
 import type { MaterialRecord } from '../materials';
 import { openingsOf, sideLength } from './geometry';
-import type { BuildingProject, Component, ComponentType, Construction, ExteriorWall, Opening, Side } from './types';
+import type { BuildingProject, Component, ComponentType, Construction, DocumentedValue, ExteriorWall, Opening, Side } from './types';
 import { COMPONENT_TYPE_LABEL, isOpening } from './types';
 
 export const SIDES: readonly Side[] = ['north', 'east', 'south', 'west'];
@@ -132,7 +132,7 @@ export function setVisible(p: BuildingProject, id: string, visible: boolean): Bu
 
 export const EXAMPLE_NOTE =
   'Example house: an ILLUSTRATIVE, simplified single-storey house for trying the tool. Its dimensions, layers and conditions were chosen for demonstration; ' +
-  'it is not a real or verified building, its material values are the illustrative built-in ones, and the windows and doors have NO U-values until you enter documented ones.';
+  'it is not a real or verified building. Its material values are the illustrative built-in ones; the windows use the Cyprus maximum U-value (2.25, secondary source) with demonstration g-values and shading, and the door is solid demonstration timber. Replace them with documented values for real work.';
 
 /**
  * A simple single-storey house (10 m × 8 m × 2.8 m) with four walls, a flat roof, a ground floor,
@@ -146,8 +146,17 @@ export function createExampleHouse(materials: readonly MaterialRecord[]): Buildi
     id, type: 'exterior-wall', name: `${SIDE_NAME[side]} wall`, visible: true, side, exposure: { kind: 'outside' },
     construction: layers([['gypsum-plaster', 15], ['clay-brick-solid', 200], ['eps-slab', 50], ['cement-plaster', 20]]),
   });
-  const window = (id: string, name: string, hostId: string, offsetM: number, widthM: number, heightM: number, sillM: number, type: 'window' | 'glazed-door' = 'window'): Component => ({
-    id, type, name, visible: true, hostId, offsetM, sillM, widthM, heightM, uValue: null, gValue: null, shadingFactor: null,
+  // Labelled stand-ins so the example can be simulated as loaded; each says where it comes from.
+  const value = (v: number, unit: string, source: string, status: 'unverified' | 'illustrative'): DocumentedValue => ({ value: v, unit, source, valueType: 'unspecified', status });
+  const WINDOW_U = value(2.25, 'W/(m²·K)', 'Cyprus maximum U-value for windows of new buildings from 2020 (Κ.Δ.Π. 121/2020), as tabulated by Economidou et al. (2018), Energies 11:3071, Table 2 — secondary, the decree itself was not read. Stands in for a compliant double-glazed window; not a product value.', 'unverified');
+  const WINDOW_G = value(0.6, '-', 'Demonstration value of the order of clear double glazing, chosen by the developer; not from a datasheet. Replace with the manufacturer\'s g-value (EN 410).', 'illustrative');
+  const SHADING: Record<'south' | 'east-west' | 'north', DocumentedValue> = {
+    south: value(0.7, '-', 'Demonstration value for a fixed overhang over south glazing, chosen by the developer; not calculated from the overhang geometry.', 'illustrative'),
+    'east-west': value(0.8, '-', 'Demonstration value for partly closed external shutters on east/west glazing, chosen by the developer; not measured or calculated.', 'illustrative'),
+    north: value(1, '-', 'No external shading assumed on the north window (factor 1); a demonstration assumption.', 'illustrative'),
+  };
+  const window = (id: string, name: string, hostId: string, offsetM: number, widthM: number, heightM: number, sillM: number, shade: keyof typeof SHADING, type: 'window' | 'glazed-door' = 'window'): Component => ({
+    id, type, name, visible: true, hostId, offsetM, sillM, widthM, heightM, uValue: WINDOW_U, gValue: WINDOW_G, shadingFactor: SHADING[shade],
   });
   const components: Component[] = [
     wall('c1', 'north'),
@@ -157,13 +166,13 @@ export function createExampleHouse(materials: readonly MaterialRecord[]): Buildi
     { id: 'c5', type: 'roof', name: 'Flat roof', visible: true, form: 'flat', exposure: { kind: 'outside' }, construction: layers([['gypsum-plaster', 15], ['concrete-normal-weight', 200], ['xps-board', 50], ['cement-plaster', 20]]) },
     { id: 'c6', type: 'floor', name: 'Ground floor slab', visible: true, exposure: { kind: 'ground' }, construction: layers([['concrete-normal-weight', 150]]) },
     { id: 'c7', type: 'partition', name: 'Partition (living | bedrooms)', visible: true, positionM: 5, exposure: { kind: 'conditioned' }, construction: layers([['gypsum-plaster', 15], ['clay-brick-solid', 100], ['gypsum-plaster', 15]]) },
-    window('c8', 'South window 1', 'c3', 1, 1.5, 1.2, 0.9),
-    window('c9', 'South glazed door', 'c3', 4.1, 1.8, 2.2, 0, 'glazed-door'),
-    window('c10', 'South window 2', 'c3', 7.5, 1.5, 1.2, 0.9),
-    window('c11', 'North window', 'c1', 6, 1, 1, 1.2),
-    window('c12', 'East window', 'c2', 3.4, 1.2, 1.2, 0.9),
-    window('c13', 'West window', 'c4', 3.4, 1.2, 1.2, 0.9),
-    { id: 'c14', type: 'door', name: 'Entrance door', visible: true, hostId: 'c1', offsetM: 2, widthM: 0.9, heightM: 2.1, spec: { kind: 'u-value', uValue: null } },
+    window('c8', 'South window 1', 'c3', 1, 1.5, 1.2, 0.9, 'south'),
+    window('c9', 'South glazed door', 'c3', 4.1, 1.8, 2.2, 0, 'south', 'glazed-door'),
+    window('c10', 'South window 2', 'c3', 7.5, 1.5, 1.2, 0.9, 'south'),
+    window('c11', 'North window', 'c1', 6, 1, 1, 1.2, 'north'),
+    window('c12', 'East window', 'c2', 3.4, 1.2, 1.2, 0.9, 'east-west'),
+    window('c13', 'West window', 'c4', 3.4, 1.2, 1.2, 0.9, 'east-west'),
+    { id: 'c14', type: 'door', name: 'Entrance door (solid timber)', visible: true, hostId: 'c1', offsetM: 2, widthM: 0.9, heightM: 2.1, spec: { kind: 'layers', construction: layers([['timber-softwood', 40]]) } },
   ];
   return {
     name: 'Example house (illustrative)',
