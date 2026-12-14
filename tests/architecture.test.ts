@@ -65,11 +65,15 @@ const RULES: Record<string, { allowed: string[]; typeOnlyAllowed?: string[]; fil
   envelope: { allowed: ['envelope', 'engine', 'materials'] },
   // Writes reports from results that already exist. It formats numbers; it never calculates, so it may use the
   // engine, editor, analysis and envelope modules for TYPES only.
-  report: { allowed: ['report'], typeOnlyAllowed: ['analysis', 'editor', 'engine', 'envelope'] },
+  report: { allowed: ['report'], typeOnlyAllowed: ['analysis', 'editor', 'engine', 'envelope', 'simulation', 'weather'] },
+  // Weather data and solar geometry: pure functions, no other module.
+  weather: { allowed: ['weather'] },
+  // Dynamic simulation: reuses the envelope model, the engine's layers and surface resistances, and the weather.
+  simulation: { allowed: ['simulation', 'weather', 'envelope', 'engine', 'materials'] },
   // The screen shows what the editor and geometry produce. It may import the engine and the viewer only for TYPES,
   // except the entry file, which loads the viewer on demand. It may use the unit conversions to show and read
   // values in the user's units (the model and every calculation stay in SI).
-  ui: { allowed: ['ui', 'editor', 'materials', 'geometry', 'analysis', 'charts', 'report', 'envelope', 'units'], typeOnlyAllowed: ['engine', 'viewer3d'], fileExceptions: { 'ui/main.ts': ['viewer3d'] } },
+  ui: { allowed: ['ui', 'editor', 'materials', 'geometry', 'analysis', 'charts', 'report', 'envelope', 'units', 'simulation', 'weather'], typeOnlyAllowed: ['engine', 'viewer3d'], fileExceptions: { 'ui/main.ts': ['viewer3d'] } },
 };
 
 describe('module boundaries', () => {
@@ -101,7 +105,7 @@ describe('module boundaries', () => {
 });
 
 describe('no screen code outside src/ui', () => {
-  for (const module of ['engine', 'units', 'materials', 'editor', 'geometry', 'analysis', 'report', 'envelope']) {
+  for (const module of ['engine', 'units', 'materials', 'editor', 'geometry', 'analysis', 'report', 'envelope', 'weather', 'simulation']) {
     it(`${module}/ does not touch the DOM, window or document`, () => {
       // Browser objects are reached as `window.…` / `document.…`; the bare word "window" is also a building component type.
       const offenders = sourceFiles(module).filter((file) => /\b(document|window|globalThis)\s*(\.|\[)|\b(localStorage|sessionStorage|HTMLElement|navigator)\b/.test(codeOf(file)));
