@@ -1,6 +1,6 @@
 # Building Thermal Simulator
 
-Thesis project (Civil and Environmental Engineering). The research objective is to investigate how insulation, thermal mass, solar gains and building-envelope characteristics influence residential cooling demand in Cyprus. The application is a 3D-first browser tool with two linked workspaces: a **single-wall calculator** (build a multilayer wall, get its steady-state thermal properties, compare alternatives, write a calculation report) and a **building envelope** workspace (walls, partitions, roof, floor, windows and doors of a simplified house, each calculated in steady state). Dynamic simulation with Cyprus weather, solar gains and cooling demand are future stages, not implemented yet.
+Thesis project (Civil and Environmental Engineering). The research objective is to investigate how insulation, thermal mass, solar gains and building-envelope characteristics influence residential cooling demand in Cyprus. The application is a 3D-first browser tool with two linked workspaces: a **single-wall calculator** (build a multilayer wall, get its steady-state thermal properties, compare alternatives, write a calculation report) and a **building envelope** workspace (walls, partitions, roof, floor, windows and doors of a simplified house, each calculated in steady state). A third capability, the **Dynamic simulation** tab of the building workspace, simulates the house hour by hour for a year from an EPW weather file (transient conduction through every layer, solar gains, sky radiation, ventilation, internal gains, ideal sensible cooling and heating) and compares energy-efficiency scenarios by their cooling demand.
 
 ## Current status: all 8 stages done (Stage 8: whole-application testing and limitations)
 
@@ -15,7 +15,13 @@ Thesis project (Civil and Environmental Engineering). The research objective is 
 | **7** | **Calculation reports (HTML/Markdown/JSON/CSV/PDF), saved walls, source documentation** | **done** |
 | **8** | **Whole-application testing, requirements audit, limitations; custom materials and the material database on screen** | **done** |
 
-## New: building envelope workspace
+## New: dynamic simulation (Phase 3)
+
+In the building workspace open the **Dynamic simulation** tab (results panel). Choose the weather (the built-in SYNTHETIC test climate, or load an EPW file such as the PVGIS typical year for Nicosia; see `docs/data-sources.md`), adjust the settings (setpoints, air changes, internal gains, absorptances, rotation, SEER/COP), add scenarios (add insulation or thermal mass to walls/roof/floor, glazing U and g, shading, orientation, ventilation, setpoint, gains, absorptance) and press **Run simulation**. You get annual and monthly cooling and heating demand (kWh, kWh/m²), the peak cooling load and its time, hourly charts of temperatures and loads for any week, the annual heat balance by element, decrement factor and time lag of each element, a scenario comparison (difference and %), and exports (HTML/Markdown/PDF report, JSON, hourly CSV).
+
+Method: implicit finite-difference conduction coupled to a single-air-node zone balance (no finite elements), isotropic-sky solar radiation, ground floors coupled through soil to the EPW ground temperature. Verified against exact periodic and steady-state solutions and a closed annual energy balance; **not validated** against measurements or ASHRAE 140. Read `docs/engineering-methods.md`, `docs/validation-plan.md` and `docs/simulation-architecture.md`.
+
+## Building envelope workspace
 
 A **Building envelope** button in the top bar (or `…/#building`) opens a second workspace for a simplified single-storey, single-zone house: exterior walls with windows, glazed doors and doors cut into them, interior partitions, a flat roof and a floor. Start from a blank project or an **illustrative example house** (not a real or verified building). Each element is calculated on its own in steady state, with its own temperature difference and surface resistances (roofs and floors depend on the heat-flow direction); the envelope total is Σ Uᵢ·Aᵢ·ΔTᵢ over the elements that could be calculated. Windows and doors need a **documented U-value with a source**; nothing is assumed. Ground floors are listed as **unsupported** (EN ISO 13370 not implemented), solar gains are **not** calculated, and partitions between conditioned rooms are not counted. The 3D view shows the whole house: click an element to select and edit it, choose architectural views (plan, elevations, four 3D views), colour by element type or by calculated heat flux, hide elements without losing their data. See `docs/building-envelope.md`.
 
@@ -42,7 +48,7 @@ For a wall of homogeneous layers (interior → exterior): layer resistances R = 
 - The material database is **not a certified source**: all nine built-in records are `illustrative` (no source). Results built from them carry a warning. To use real data, add a custom material with its source and conditions; it is labelled `user-defined` and not checked by the program. See `docs/material-database.md`. Test numbers are separate, synthetic values.
 - The temperature overlay, arrows and charts display the engine's steady-state numbers; they are not a separate or dynamic simulation. Results built on illustrative materials say so on screen.
 - A report documents what was calculated and on what basis. It is as reliable as its inputs and is **not** a compliance document: a test checks that the report never claims compliance.
-- This is a steady-state, one-dimensional model: no thermal bridges, air cavities, solar gains, ventilation or dynamic effects. Windows and doors are only calculated from documented U-values, and ground floors not at all. The energy figure is **not** an annual energy demand.
+- The wall calculator and the Envelope results are steady-state and one-dimensional (no thermal bridges, cavities, solar gains or ventilation; their energy figure is not an annual demand). Annual demand comes only from the Dynamic simulation tab, which is a single-zone, sensible-only research model: no latent loads, no schedules, no multi-zone or thermal-bridge effects, isotropic sky. See `docs/engineering-methods.md` §9.
 
 ## Running it
 
@@ -68,6 +74,8 @@ src/envelope/     Building envelope: the house model, per-element calculation (r
 src/geometry/     Pure drawing arithmetic: box positions, colour map, grid, the house layout (no 3D library).
 src/viewer3d/     Three.js scene and viewer (the only place that imports the 3D library).
 src/editor/       Wall editor logic: draft, unit conversion, validation, save/open of wall files (no screen code).
+src/weather/      EPW weather reader, solar geometry and irradiance, sky temperature, synthetic test climate (no screen code).
+src/simulation/   Hourly dynamic simulation: finite-difference conduction, zone heat balance, ideal loads, scenarios (no screen code).
 src/report/       Calculation report: builds a plain document from existing results, writes HTML/Markdown/JSON/CSV (no calculation, no screen code).
 src/ui/           The browser screen (only displays the editor state).
 src/materials/    Material database (data in a JSON file), search, custom materials, export.
@@ -84,6 +92,11 @@ docs/             Documentation (see the list below).
 | Document | What it holds |
 |---|---|
 | `docs/limitations.md` | **every limitation**, with ids (M, D, S, V, A) to cite |
+| `docs/simulation-architecture.md` | why the hourly simulation is an own TypeScript model (vs. EnergyPlus or a server), and its structure |
+| `docs/engineering-methods.md` | every equation of the hourly simulation, what is not modelled, numerical accuracy |
+| `docs/validation-plan.md` | verification done (with results) and the validation steps still open |
+| `docs/data-sources.md` | weather datasets (PVGIS Nicosia, TMYx), ground data, constants and defaults with their status |
+| `docs/research-review.md` | literature and data research with URLs and access dates; open questions |
 | `docs/building-envelope.md` | the building-envelope workspace: model, per-element methods, totals, 3D view, editing |
 | `docs/testing.md` | how to repeat every check, what each proves, latest results, defects found in Stage 8 |
 | `docs/requirements-traceability.md` | each requirement of the project brief → implementation → evidence → status |
