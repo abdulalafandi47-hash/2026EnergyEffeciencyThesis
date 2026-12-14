@@ -68,6 +68,12 @@ export interface WeatherData {
   fingerprint: string;
   comments: string;
   warnings: string[];
+  /**
+   * When the irradiance values refer to, in hours relative to the record's time stamp. Absent: −0.5
+   * (EPW convention: the mean of the hour ending at the stamp). PVGIS files state their own value
+   * ("Irradiance Time Offset (h)") because their irradiance is an instantaneous satellite value.
+   */
+  irradianceTimeOffsetH?: number;
 }
 
 export type ParseEpwResult = { ok: true; weather: WeatherData } | { ok: false; errors: string[] };

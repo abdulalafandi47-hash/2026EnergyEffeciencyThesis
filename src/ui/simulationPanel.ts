@@ -67,6 +67,8 @@ const CHANGE_KINDS: Array<[ChangeKind, string, string]> = [
 export function createSimulationPanel(options: SimulationPanelOptions): SimulationPanel {
   const defer = options.defer ?? ((fn: () => void) => void setTimeout(fn, 30));
   let weather: WeatherData = syntheticWeather();
+  let weatherValue = 'synthetic'; // what the selector shows: synthetic, bundled:<id> or file
+  let loadToken = 0;
   let settings: SimulationSettings = { ...DEFAULT_SIMULATION_SETTINGS };
   const scenarios: Scenario[] = [];
   let outcome: ComparisonOutcome | null = null;
@@ -89,7 +91,7 @@ export function createSimulationPanel(options: SimulationPanelOptions): Simulati
     weatherSelect.replaceChildren(
       h('option', { value: 'synthetic' }, 'SYNTHETIC test climate (not real weather)'),
       ...(options.bundledWeather ?? []).map((b) => h('option', { value: `bundled:${b.id}` }, b.label)),
-      ...(weather.isSynthetic || (options.bundledWeather ?? []).some((b) => weather.sourceLabel.includes(b.id)) ? [] : [h('option', { value: 'file' }, `Loaded file: ${weather.sourceLabel}`)]),
+      ...(weatherValue === 'file' ? [h('option', { value: 'file' }, `Loaded file: ${weather.sourceLabel}`)] : []),
     );
   }
   function renderWeatherInfo(): void {
@@ -101,7 +103,9 @@ export function createSimulationPanel(options: SimulationPanelOptions): Simulati
     );
   }
   function useWeather(w: WeatherData, value: string): void {
+    loadToken++; // a bundled file still loading must not replace this choice
     weather = w;
+    weatherValue = value;
     renderWeatherOptions();
     weatherSelect.value = value;
     renderWeatherInfo();
@@ -128,15 +132,18 @@ export function createSimulationPanel(options: SimulationPanelOptions): Simulati
     const bundled = (options.bundledWeather ?? []).find((b) => `bundled:${b.id}` === v);
     if (bundled) {
       weatherStatus.textContent = `Loading ${bundled.label}…`;
+      weatherSelect.value = weatherValue; // stays on the weather in use until the file has loaded
+      const token = ++loadToken;
       void bundled.load().then(
         (text) => {
+          if (token !== loadToken) return;
           const parsed = parseEpw(text, bundled.id);
           if (parsed.ok) {
             useWeather({ ...parsed.weather, sourceLabel: `${bundled.label} — ${parsed.weather.sourceLabel}` }, v);
             weatherStatus.textContent = `Loaded ${bundled.label}.`;
           } else weatherStatus.textContent = `${bundled.label} cannot be used: ${parsed.errors.join(' ')}`;
         },
-        () => void (weatherStatus.textContent = `${bundled.label} could not be loaded.`),
+        () => void (token === loadToken && (weatherStatus.textContent = `${bundled.label} could not be loaded.`)),
       );
     }
   });

@@ -80,6 +80,17 @@ describe('physical behaviour', () => {
     expect(b.inputFingerprint).toBe(a.inputFingerprint);
   });
 
+  it('places the sun at the time the weather says its irradiance refers to', () => {
+    // A: sun 08:00-16:00 at mid-hour (EPW convention). B: the same values one record later, stated 1.5 h before the record's end.
+    const sunny = (i: number) => (i % 24 >= 8 && i % 24 < 16 ? { dniWhPerM2: 600, dhiWhPerM2: 100, ghiWhPerM2: 400 } : {});
+    const a = weatherFrom((i) => sunny(i));
+    const b: WeatherData = { ...weatherFrom((i) => sunny(i - 1)), irradianceTimeOffsetH: -1.5 };
+    const ra = run(completeExample(), a);
+    const rb = run(completeExample(), b);
+    expect(rb.annual.solarGainsKWh).toBeCloseTo(ra.annual.solarGainsKWh, 6);
+    expect(rb.annual.coolingKWh).toBeCloseTo(ra.annual.coolingKWh, 3);
+  });
+
   it('free-running without gains or sun, the indoor mean follows the outdoor mean', () => {
     const w = weatherFrom((i) => ({ dryBulbC: 20 + 8 * Math.sin((2 * Math.PI * i) / 24) }), Array(12).fill(20));
     const r = run(completeExample(), w, { coolingSetpointC: null, heatingSetpointC: null, internalGainsWPerM2: 0 });

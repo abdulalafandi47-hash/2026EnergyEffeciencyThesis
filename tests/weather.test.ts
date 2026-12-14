@@ -23,6 +23,13 @@ describe('EPW parsing', () => {
     expect(w.hours[8759]).toMatchObject({ month: 12, day: 31, hour: 24 });
   });
 
+  it('reads the irradiance time offset a PVGIS file states, and assumes mid-hour (EPW convention) otherwise', () => {
+    const pvgis = ok(epwText({ comments2: 'Irradiance Time Offset (h):-0.8383' }));
+    expect(pvgis.irradianceTimeOffsetH).toBe(-0.8383);
+    expect(pvgis.warnings.join(' ')).toMatch(/-0\.8383/);
+    expect(ok(epwText()).irradianceTimeOffsetH).toBeUndefined();
+  });
+
   it('gives the same fingerprint for the same text and a different one for changed data', () => {
     const a = ok(epwText());
     expect(ok(epwText()).fingerprint).toBe(a.fingerprint);

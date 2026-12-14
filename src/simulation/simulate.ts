@@ -216,7 +216,7 @@ export function runSimulation(project: BuildingProject, materials: readonly Mate
     }
     const wh = weather.hours[h]!;
     const prevC = weather.hours[(h + HOURS - 1) % HOURS]!.dryBulbC;
-    const sun = sunPosition(dayOfYear(wh.month, wh.day), wh.hour - 0.5, latitudeDeg, longitudeDeg, timeZoneH);
+    const sun = sunPosition(dayOfYear(wh.month, wh.day), wh.hour + (weather.irradianceTimeOffsetH ?? -0.5), latitudeDeg, longitudeDeg, timeZoneH);
     const radiation = { dni: wh.dniWhPerM2, dhi: wh.dhiWhPerM2, ghi: wh.ghiWhPerM2 };
     for (const o of opaque) {
       const outer = o.element.outer;

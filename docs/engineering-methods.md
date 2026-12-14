@@ -9,7 +9,7 @@ Symbols: T temperature (°C), q heat flux (W/m²), Φ heat flow (W), A area (m²
 - Format: EnergyPlus Weather file, 8 header lines then 8760 hourly records (EnergyPlus *Auxiliary Programs* documentation). Fields used: dry-bulb temperature (6), horizontal infrared sky radiation (12), global (13), direct normal (14) and diffuse horizontal (15) irradiation, wind (20, 21, read but not used), plus LOCATION and GROUND TEMPERATURES headers (`src/weather/epw.ts`).
 - Time: local standard time, hour *ending*; radiation is the energy of the hour ending at the stamp (Wh/m² = mean W/m²).
 - Missing required values (codes 99.9 / 9999) reject the file; nothing is interpolated. A leap-year file loses 29 February. A missing IR value makes the sky temperature equal to the air temperature for that hour.
-- Within an hour, outdoor temperature is interpolated linearly between the previous and current stamps; radiation is constant over the hour and evaluated with the sun at mid-hour.
+- Within an hour, outdoor temperature is interpolated linearly between the previous and current stamps; radiation is constant over the hour and evaluated with the sun at mid-hour (EPW convention, stamp − 0.5 h), or at the time the file states (PVGIS files: "Irradiance Time Offset (h)", −0.8383 h for the bundled Nicosia file).
 
 ## 2. Solar geometry and irradiance (`src/weather/solar.ts`)
 
@@ -17,7 +17,7 @@ Symbols: T temperature (°C), q heat flux (W/m²), Φ heat flow (W), A area (m²
 - Solar time = standard time + [4·(L_loc − 15·TZ) + E]/60 h (longitudes east positive); hour angle ω = 15°·(solar time − 12).
 - Sun vector in (east, north, up): up = sin φ sin δ + cos φ cos δ cos ω; east = −cos δ sin ω; north = cos φ sin δ − sin φ cos δ cos ω.
 - Incidence: cos θ = n·s with the surface normal n = (sin β sin γ, sin β cos γ, cos β), γ clockwise from north. Equivalent to D&B eq. 1.6.2 (checked with D&B Example 1.6.1, θ ≈ 35°).
-- Irradiance on a surface (isotropic sky, Liu–Jordan): I = DNI·max(0, cos θ) + DHI·(1 + cos β)/2 + ρ_g·GHI·(1 − cos β)/2. Beam is zero when the sun is below the horizon at mid-hour.
+- Irradiance on a surface (isotropic sky, Liu–Jordan): I = DNI·max(0, cos θ) + DHI·(1 + cos β)/2 + ρ_g·GHI·(1 − cos β)/2. Beam is zero when the sun is below the horizon at that time.
 - **Difference from EnergyPlus:** EnergyPlus uses the anisotropic Perez model; the isotropic model gives less diffuse radiation on sun-facing facades.
 
 ## 3. Sky temperature

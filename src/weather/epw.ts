@@ -129,6 +129,9 @@ export function parseEpw(text: string, fileName: string): ParseEpwResult {
   }
   if (errors.length > 0) return { ok: false, errors };
   if (missingIr > 0) warnings.push(`${missingIr} hours have no horizontal infrared (sky) radiation; for those hours the sky temperature is taken equal to the air temperature (no extra long-wave loss to the sky).`);
+  const offsetMatch = /Irradiance Time Offset \(h\):\s*(-?\d+(?:\.\d+)?)/i.exec(comments);
+  const irradianceTimeOffsetH = offsetMatch ? Number(offsetMatch[1]) : undefined;
+  if (irradianceTimeOffsetH !== undefined) warnings.push(`The file states that its irradiance refers to ${irradianceTimeOffsetH} h from each time stamp (not the EPW mid-hour, -0.5 h); the sun position is computed at that time.`);
   if (ground.length === 0) warnings.push('The file has no ground temperatures; floors on the ground use the annual mean air temperature as the ground temperature (a crude stand-in).');
 
   const label = [location.city, location.region, location.country].filter((s) => s && s !== '-').join(', ');
@@ -136,6 +139,7 @@ export function parseEpw(text: string, fileName: string): ParseEpwResult {
     ok: true,
     weather: {
       location, ground, hours, comments, warnings, isSynthetic: false,
+      ...(irradianceTimeOffsetH !== undefined ? { irradianceTimeOffsetH } : {}),
       sourceLabel: `${label || 'Unnamed location'} — EPW file "${fileName}"${location.source ? `, source ${location.source}` : ''}${location.wmo ? `, WMO ${location.wmo}` : ''}`,
       fingerprint: fingerprintText(text),
     },

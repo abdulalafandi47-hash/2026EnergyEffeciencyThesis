@@ -112,6 +112,41 @@ describe('Dynamic simulation tab', () => {
   });
 });
 
+describe('weather selector', () => {
+  const io: FileIo = { download: () => undefined, print: () => undefined, now: () => new Date('2026-12-14T10:00:00Z') };
+  const make = (load: () => Promise<string>) => {
+    const panel = createSimulationPanel({ getProject: completeExample, getMaterials: () => MATERIALS, io, defer: (fn) => fn(), bundledWeather: [{ id: 'nicosia', label: 'Nicosia test', load }] });
+    document.body.replaceChildren(panel.element);
+    return { panel, select: panel.element.querySelector('[data-role="sim-weather"]') as HTMLSelectElement };
+  };
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it('goes back to the weather in use when a bundled file cannot be loaded', async () => {
+    const { panel, select } = make(() => Promise.reject(new Error('404')));
+    chooseValue(select, 'bundled:nicosia');
+    await settle();
+    expect(select.value).toBe('synthetic');
+    expect(panel.element.textContent).toMatch(/could not be loaded/);
+  });
+
+  it('ignores a bundled file that arrives after another weather was chosen', async () => {
+    let resolve: (t: string) => void = () => undefined;
+    const { panel, select } = make(() => new Promise((r) => (resolve = r)));
+    chooseValue(select, 'bundled:nicosia');
+    expect(panel.loadWeatherText(epwText(), 'mine.epw')).toEqual([]);
+    resolve(epwText());
+    await settle();
+    expect(select.value).toBe('file');
+    expect(panel.element.querySelector('[data-role="sim-weather-info"]')!.textContent).toContain('mine.epw');
+  });
+
+  it('shows a loaded file as selected even when its name contains a bundled id', () => {
+    const { panel, select } = make(() => Promise.resolve(epwText()));
+    panel.loadWeatherText(epwText(), 'nicosia-copy.epw');
+    expect(select.value).toBe('file');
+  });
+});
+
 describe('building results panel', () => {
   it('has a Dynamic simulation tab holding the simulation panel', () => {
     const sim = document.createElement('div');

@@ -27,6 +27,7 @@ export interface EpwOptions {
   /** Mutate one record's 35 fields before joining (for broken-file tests). */
   edit?: (index: number, fields: string[]) => void;
   leapDay?: boolean;
+  comments2?: string;
 }
 
 export function epwText(options: EpwOptions = {}): string {
@@ -42,7 +43,7 @@ export function epwText(options: EpwOptions = {}): string {
     ...(ground === null ? ['GROUND TEMPERATURES,0'] : [ground]),
     'HOLIDAYS/DAYLIGHT SAVINGS,No,0,0,0',
     'COMMENTS 1,synthetic test file',
-    'COMMENTS 2,',
+    `COMMENTS 2,${options.comments2 ?? ''}`,
     'DATA PERIODS,1,1,Data,Sunday, 1/ 1,12/31',
   ];
   const rows: string[] = [];
