@@ -12,3 +12,5 @@ export { REPORT_SCHEMA, REPORT_SCHEMA_VERSION, SOFTWARE_NAME, SOFTWARE_VERSION }
 export { buildBuildingReport, buildingReportFileBase, DEFAULT_BUILDING_REPORT_TITLE, projectFingerprint, renderBuildingJson, renderElementsCsv } from './buildingReport';
 export type { BuildingReportInput } from './buildingReport';
 export { BUILDING_EQUATIONS, BUILDING_LIMITATIONS } from './content';
+export { buildSimulationReport, DEFAULT_SIMULATION_REPORT_TITLE, renderHourlyCsv, renderSimulationJson } from './simulationReport';
+export type { SimulationReportInput, SimulationReportScenario } from './simulationReport';

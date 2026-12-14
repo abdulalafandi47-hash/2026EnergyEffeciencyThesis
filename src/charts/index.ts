@@ -5,3 +5,5 @@ export { buildProfileChart } from './profileChart';
 export type { ProfileChartInput } from './profileChart';
 export { formatTick, linearScale, niceTicks } from './scales';
 export type { LinearScale } from './scales';
+export { buildSeriesChart } from './seriesChart';
+export type { Series, SeriesChartInput } from './seriesChart';

@@ -17,7 +17,7 @@ export interface BuildingResultsPanel {
   selectTab(id: BuildingTab): void;
 }
 
-export type BuildingTab = 'envelope' | 'not-included' | 'assumptions' | 'report';
+export type BuildingTab = 'envelope' | 'not-included' | 'assumptions' | 'report' | 'simulation';
 
 /** What the Report tab asks the workspace to produce. */
 export type BuildingReportFormat = 'html' | 'markdown' | 'json' | 'csv' | 'print';
@@ -38,12 +38,12 @@ export function flowWords(w: number): string {
   return `${show(Math.abs(w), 4)} W ${w > 0 ? 'out (loss)' : 'in (gain)'}`;
 }
 
-export function createBuildingResultsPanel(options: { onSelect: (id: string) => void; onFix?: (id: string) => void; onReport?: (format: BuildingReportFormat, title: string, notes: string) => void }): BuildingResultsPanel {
+export function createBuildingResultsPanel(options: { onSelect: (id: string) => void; onFix?: (id: string) => void; onReport?: (format: BuildingReportFormat, title: string, notes: string) => void; simulation?: HTMLElement }): BuildingResultsPanel {
   let active: BuildingTab = 'envelope';
   let collapsed = false;
   let last: { project: BuildingProject; result: EnvelopeResult; selectedId: string | null; units: UnitChoice } | null = null;
 
-  const tabs: Array<[BuildingTab, string]> = [['envelope', 'Envelope results'], ['not-included', 'Not included'], ['assumptions', 'Assumptions'], ['report', 'Report']];
+  const tabs: Array<[BuildingTab, string]> = [['envelope', 'Envelope results'], ['not-included', 'Not included'], ['assumptions', 'Assumptions'], ['report', 'Report'], ...(options.simulation ? [['simulation', 'Dynamic simulation'] as [BuildingTab, string]] : [])];
   const panels = new Map<BuildingTab, HTMLElement>();
   const buttons = new Map<BuildingTab, HTMLButtonElement>();
   const tablist = h('div', { class: 'tablist', role: 'tablist', 'aria-label': 'Building results' });
@@ -67,6 +67,7 @@ export function createBuildingResultsPanel(options: { onSelect: (id: string) => 
   const headline = h('span', { class: 'headline', 'data-role': 'b-headline' });
   const collapse = h('button', { type: 'button', class: 'tool', 'aria-expanded': 'true', 'aria-controls': 'b-results-body' }, 'Collapse ▾');
   const enlarge = h('button', { type: 'button', class: 'tool', 'aria-pressed': 'false' }, 'Enlarge');
+  if (options.simulation) panels.get('simulation')?.append(options.simulation);
   const body = h('div', { class: 'results-body', id: 'b-results-body' }, ...panels.values());
   const element = h('section', { id: 'b-results', class: 'results-panel', 'aria-label': 'Building envelope results' }, h('div', { class: 'results-head' }, tablist, headline, h('span', { class: 'results-actions' }, enlarge, collapse)), body);
   collapse.addEventListener('click', () => {
@@ -90,6 +91,7 @@ export function createBuildingResultsPanel(options: { onSelect: (id: string) => 
       b.tabIndex = tab === id ? 0 : -1;
       const panel = panels.get(tab);
       if (panel) panel.hidden = tab !== id;
+      headline.hidden = id === 'simulation'; // the headline describes the steady-state condition only
     }
     if (collapsed) collapse.click();
     render();

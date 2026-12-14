@@ -417,3 +417,27 @@ button.danger { color: var(--error); border-color: var(--error); }
 .history-tools button.tool { min-width: 2.2em; font-size: 1rem; line-height: 1; }
 .topbar .policy { min-width: 0; }
 .topbar .policy summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Dynamic simulation tab ------------------------------------------------------------------------- */
+.sim-panel { display: flex; flex-direction: column; gap: 10px; }
+.sim-panel .hint { color: var(--muted); font-size: 0.8rem; margin: 2px 0; }
+.sim-panel .warning { color: var(--warn); background: var(--warn-bg); padding: 6px 10px; border-radius: 5px; margin: 0; }
+.sim-panel .field-error:empty { display: none; }
+.sim-panel .field-error { color: var(--warn); font-size: 0.8rem; margin: 2px 0; }
+.sim-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; align-items: start; }
+.sim-block { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px; min-width: 0; }
+.sim-block h3 { margin-top: 0; }
+.sim-settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 10px; }
+.sim-settings .field small { color: var(--muted); font-size: 0.72rem; }
+.scenario-layer-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.scenario-list { padding-left: 18px; margin: 6px 0 0; font-size: 0.85rem; }
+.scenario-list li { margin-bottom: 4px; }
+.scenario-list button { min-height: 24px; padding: 0 6px; font-size: 0.75rem; margin-left: 4px; }
+.sim-run { display: flex; align-items: center; gap: 12px; }
+.sim-run p { margin: 0; color: var(--muted); }
+.sim-panel .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 8px 0; }
+.sim-panel svg.chart { width: 100%; max-width: 900px; height: auto; display: block; margin: 6px 0; }
+.series-chart .grid-line { stroke: var(--border); stroke-width: 1; }
+.series-chart .tick, .series-chart .axis-label, .series-chart .chart-note { fill: var(--muted); font-size: 11px; }
+.series-chart .legend { font-size: 11px; }
+.report-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
