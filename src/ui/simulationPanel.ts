@@ -48,6 +48,8 @@ const NUMERIC_SETTINGS: Array<keyof SimulationSettings> = [
   'coolingSetpointC', 'heatingSetpointC', 'airChangesPerHour', 'internalGainsWPerM2', 'internalGainsRadiantFraction', 'wallSolarAbsorptance', 'roofSolarAbsorptance',
   'exteriorEmissivity', 'groundReflectance', 'orientationDeg', 'coolingSeer', 'heatingCop', 'stepsPerHour', 'maxCellThicknessM', 'warmUpDays',
 ];
+/** Shown at once; the rest (surfaces, sun, numerics) is folded under "More settings". */
+const MAIN_SETTINGS: Array<keyof SimulationSettings> = ['coolingSetpointC', 'heatingSetpointC', 'airChangesPerHour', 'internalGainsWPerM2', 'coolingSeer', 'heatingCop'];
 const NULLABLE = new Set<keyof SimulationSettings>(['coolingSetpointC', 'heatingSetpointC', 'coolingSeer', 'heatingCop']);
 
 type ChangeKind = ScenarioChange['kind'];
@@ -104,6 +106,7 @@ export function createSimulationPanel(options: SimulationPanelOptions): Simulati
   }
   function useWeather(w: WeatherData, value: string): void {
     loadToken++; // a bundled file still loading must not replace this choice
+    runButton.disabled = false;
     weather = w;
     weatherValue = value;
     renderWeatherOptions();
@@ -130,29 +133,37 @@ export function createSimulationPanel(options: SimulationPanelOptions): Simulati
     const v = weatherSelect.value;
     if (v === 'synthetic') useWeather(syntheticWeather(), v);
     const bundled = (options.bundledWeather ?? []).find((b) => `bundled:${b.id}` === v);
-    if (bundled) {
-      weatherStatus.textContent = `Loading ${bundled.label}…`;
-      weatherSelect.value = weatherValue; // stays on the weather in use until the file has loaded
-      const token = ++loadToken;
-      void bundled.load().then(
-        (text) => {
-          if (token !== loadToken) return;
-          const parsed = parseEpw(text, bundled.id);
-          if (parsed.ok) {
-            useWeather({ ...parsed.weather, sourceLabel: `${bundled.label} — ${parsed.weather.sourceLabel}` }, v);
-            weatherStatus.textContent = `Loaded ${bundled.label}.`;
-          } else weatherStatus.textContent = `${bundled.label} cannot be used: ${parsed.errors.join(' ')}`;
-        },
-        () => void (token === loadToken && (weatherStatus.textContent = `${bundled.label} could not be loaded.`)),
-      );
-    }
+    if (bundled) loadBundled(bundled);
   });
+  function loadBundled(bundled: BundledWeather): void {
+    const v = `bundled:${bundled.id}`;
+    weatherStatus.textContent = `Loading ${bundled.label}…`;
+    weatherSelect.value = weatherValue; // stays on the weather in use until the file has loaded
+    runButton.disabled = true;
+    const token = ++loadToken;
+    const done = (message: string): void => {
+      if (token !== loadToken) return;
+      weatherStatus.textContent = message;
+      runButton.disabled = false;
+    };
+    void bundled.load().then(
+      (text) => {
+        if (token !== loadToken) return;
+        const parsed = parseEpw(text, bundled.id);
+        if (!parsed.ok) return done(`${bundled.label} cannot be used: ${parsed.errors.join(' ')}`);
+        useWeather({ ...parsed.weather, sourceLabel: `${bundled.label} — bundled EPW file "${bundled.id}"` }, v); // ends this load (new token)
+        weatherStatus.textContent = `Loaded ${bundled.label}.`;
+      },
+      () => done(`${bundled.label} could not be loaded; using the weather shown.`),
+    );
+  }
   renderWeatherOptions();
   renderWeatherInfo();
 
   // ---- settings ---------------------------------------------------------------------------------------------
   const settingsMessage = h('p', { class: 'field-error', 'data-role': 'sim-settings-error', role: 'alert' });
-  const settingInputs = NUMERIC_SETTINGS.map((key) => {
+  const settingInputs = new Map<keyof SimulationSettings, HTMLElement>();
+  for (const key of NUMERIC_SETTINGS) {
     const input = h('input', { id: `sim-${key}`, type: 'text', inputmode: 'decimal', value: settings[key] === null ? '' : String(settings[key]), 'data-setting': key });
     input.addEventListener('change', () => {
       const text = input.value.trim().replace(',', '.');
@@ -165,8 +176,9 @@ export function createSimulationPanel(options: SimulationPanelOptions): Simulati
       settings = { ...settings, [key]: value };
       markStale();
     });
-    return field(`sim-${key}`, SETTING_LABELS[key], input, NULLABLE.has(key) ? 'Leave empty for none.' : undefined);
-  });
+    settingInputs.set(key, field(`sim-${key}`, SETTING_LABELS[key], input, NULLABLE.has(key) ? 'Leave empty for none.' : undefined));
+  }
+  const fieldsFor = (keys: Array<keyof SimulationSettings>): HTMLElement[] => keys.map((k) => settingInputs.get(k)!);
   const caseSelect = h('select', { id: 'sim-surfaceResistanceCase', 'data-setting': 'surfaceResistanceCase' }, h('option', { value: 'cooling' }, 'summer (cooling)'), h('option', { value: 'heating' }, 'winter (heating)'));
   caseSelect.addEventListener('change', () => {
     settings = { ...settings, surfaceResistanceCase: caseSelect.value === 'heating' ? 'heating' : 'cooling' };
@@ -377,16 +389,22 @@ export function createSimulationPanel(options: SimulationPanelOptions): Simulati
 
   syncKind();
   renderScenarios();
+  const firstBundled = options.bundledWeather?.[0];
+  if (firstBundled) loadBundled(firstBundled); // real weather by default; the synthetic climate stays one click away
   const element = h(
     'div', { class: 'sim-panel', 'data-role': 'sim-panel' },
-    h('p', { class: 'hint' }, 'Hourly dynamic simulation of the house above for one year: transient conduction through every layered element, solar gains, ventilation and internal gains, with ideal sensible cooling and heating. Every default is an illustrative input — replace it with documented values.'),
-    h('div', { class: 'sim-columns' },
-      h('section', { class: 'sim-block', 'aria-label': 'Weather' }, h('h3', {}, '1. Weather'), field('sim-weather', 'Weather data', weatherSelect), button('Load EPW file…', 'sim-load-epw', () => fileInput.click()), fileInput, weatherStatus, weatherInfo),
-      h('section', { class: 'sim-block', 'aria-label': 'Settings' }, h('h3', {}, '2. Settings'), h('div', { class: 'sim-settings' }, ...settingInputs, field('sim-surfaceResistanceCase', SETTING_LABELS.surfaceResistanceCase, caseSelect)), settingsMessage),
-      h('section', { class: 'sim-block', 'aria-label': 'Scenarios' }, h('h3', {}, '3. Energy-efficiency scenarios'), field('sim-change-kind', 'Change', kindSelect), valueField, layerFields, field('sim-change-name', 'Scenario name (optional)', nameInput), button('Add scenario', 'sim-add-scenario', addScenario), scenarioMessage, scenarioList),
-    ),
+    h('p', { class: 'hint' }, 'Simulates the house above hour by hour for one year and reports its cooling and heating demand. Choose the weather, check the settings, add scenarios to compare, then run. Default settings are illustrative inputs.'),
     h('div', { class: 'sim-run' }, runButton, runStatus),
     staleNote,
+    h('div', { class: 'sim-columns' },
+      h('section', { class: 'sim-block', 'aria-label': 'Weather' }, h('h3', {}, '1. Weather'), field('sim-weather', 'Weather data', weatherSelect), button('Load EPW file…', 'sim-load-epw', () => fileInput.click()), fileInput, weatherStatus, weatherInfo),
+      h('section', { class: 'sim-block', 'aria-label': 'Settings' }, h('h3', {}, '2. Settings'),
+        h('div', { class: 'sim-settings' }, ...fieldsFor(MAIN_SETTINGS)),
+        h('details', { class: 'sim-more', 'data-role': 'sim-more-settings' }, h('summary', {}, 'More settings (surfaces, sun, numerical method)'),
+          h('div', { class: 'sim-settings' }, ...fieldsFor(NUMERIC_SETTINGS.filter((k) => !MAIN_SETTINGS.includes(k))), field('sim-surfaceResistanceCase', SETTING_LABELS.surfaceResistanceCase, caseSelect))),
+        settingsMessage),
+      h('section', { class: 'sim-block', 'aria-label': 'Scenarios' }, h('h3', {}, '3. Energy-efficiency scenarios'), field('sim-change-kind', 'Change', kindSelect), valueField, layerFields, field('sim-change-name', 'Scenario name (optional)', nameInput), button('Add scenario', 'sim-add-scenario', addScenario), scenarioMessage, scenarioList),
+    ),
     results,
   );
   return { element, loadWeatherText, run, projectChanged: markStale };

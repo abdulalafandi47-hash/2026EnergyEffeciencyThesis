@@ -113,6 +113,23 @@ describe('Dynamic simulation tab', () => {
   });
 });
 
+describe('layout', () => {
+  it('puts Run simulation above the inputs, so it is on the first screen', () => {
+    const { panel, q } = setup();
+    const settingsBlock = panel.element.querySelector('[aria-label="Settings"]')!;
+    expect(q('sim-run').compareDocumentPosition(settingsBlock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows the everyday settings and folds the numerical ones under More settings', () => {
+    const { q } = setup();
+    const folded = q('sim-more-settings') as HTMLDetailsElement;
+    expect(folded.tagName).toBe('DETAILS');
+    expect(folded.open).toBe(false);
+    for (const key of ['coolingSetpointC', 'heatingSetpointC', 'airChangesPerHour', 'internalGainsWPerM2', 'coolingSeer', 'heatingCop']) expect(folded.querySelector(`#sim-${key}`)).toBeNull();
+    for (const key of ['stepsPerHour', 'maxCellThicknessM', 'warmUpDays', 'wallSolarAbsorptance', 'surfaceResistanceCase']) expect(folded.querySelector(`#sim-${key}`)).not.toBeNull();
+  });
+});
+
 describe('weather selector', () => {
   const io: FileIo = { download: () => undefined, print: () => undefined, now: () => new Date('2026-12-14T10:00:00Z') };
   const make = (load: () => Promise<string>) => {
@@ -139,6 +156,25 @@ describe('weather selector', () => {
     await settle();
     expect(select.value).toBe('file');
     expect(panel.element.querySelector('[data-role="sim-weather-info"]')!.textContent).toContain('mine.epw');
+  });
+
+  it('starts on the first bundled weather file, with Run unavailable until it has loaded', async () => {
+    let resolve: (t: string) => void = () => undefined;
+    const { panel, select } = make(() => new Promise((r) => (resolve = r)));
+    const runButton = panel.element.querySelector('[data-role="sim-run"]') as HTMLButtonElement;
+    expect(runButton.disabled).toBe(true);
+    resolve(epwText());
+    await settle();
+    expect(select.value).toBe('bundled:nicosia');
+    expect(runButton.disabled).toBe(false);
+    expect(panel.element.querySelector('[data-role="sim-weather-status"]')!.textContent).toBe('Loaded Nicosia test.');
+  });
+
+  it('a bundled file that fails at start leaves the synthetic climate usable', async () => {
+    const { panel, select } = make(() => Promise.reject(new Error('offline')));
+    await settle();
+    expect(select.value).toBe('synthetic');
+    expect((panel.element.querySelector('[data-role="sim-run"]') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('shows a loaded file as selected even when its name contains a bundled id', () => {

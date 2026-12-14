@@ -134,13 +134,14 @@ export function parseEpw(text: string, fileName: string): ParseEpwResult {
   if (irradianceTimeOffsetH !== undefined) warnings.push(`The file states that its irradiance refers to ${irradianceTimeOffsetH} h from each time stamp (not the EPW mid-hour, -0.5 h); the sun position is computed at that time.`);
   if (ground.length === 0) warnings.push('The file has no ground temperatures; floors on the ground use the annual mean air temperature as the ground temperature (a crude stand-in).');
 
-  const label = [location.city, location.region, location.country].filter((s) => s && s !== '-').join(', ');
+  const known = (s: string): boolean => s !== '' && s !== '-' && s.toLowerCase() !== 'unknown';
+  const label = [location.city, location.region, location.country].filter(known).join(', ');
   return {
     ok: true,
     weather: {
       location, ground, hours, comments, warnings, isSynthetic: false,
       ...(irradianceTimeOffsetH !== undefined ? { irradianceTimeOffsetH } : {}),
-      sourceLabel: `${label || 'Unnamed location'} — EPW file "${fileName}"${location.source ? `, source ${location.source}` : ''}${location.wmo ? `, WMO ${location.wmo}` : ''}`,
+      sourceLabel: `${label || 'Unnamed location'} — EPW file "${fileName}"${known(location.source) ? `, source ${location.source}` : ''}${known(location.wmo) ? `, WMO ${location.wmo}` : ''}`,
       fingerprint: fingerprintText(text),
     },
   };

@@ -30,6 +30,12 @@ describe('EPW parsing', () => {
     expect(ok(epwText()).irradianceTimeOffsetH).toBeUndefined();
   });
 
+  it('leaves header fields a file marks "unknown" out of its label (as PVGIS files do)', () => {
+    const w = ok(epwText({ location: 'LOCATION,unknown,-,unknown,ECMWF/ERA,unknown,35.17,33.36,2,156' }));
+    expect(w.sourceLabel).not.toMatch(/unknown/i);
+    expect(w.sourceLabel).toContain('ECMWF/ERA');
+  });
+
   it('gives the same fingerprint for the same text and a different one for changed data', () => {
     const a = ok(epwText());
     expect(ok(epwText()).fingerprint).toBe(a.fingerprint);
