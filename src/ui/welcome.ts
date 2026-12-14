@@ -59,7 +59,7 @@ export function createWelcome(actions: WelcomeActions): Welcome {
     h('h2', { id: 'welcome-title' }, 'Building Thermal Simulator'),
     h('p', { id: 'welcome-intro' },
       'Build walls, roofs, floors, windows and doors of a simple house and see, in 3D, how much heat passes through each element under one constant condition (steady state). ',
-      'It is part of a Civil and Environmental Engineering thesis on how insulation, thermal mass, solar gains and the building envelope influence cooling demand in Cyprus; the later stages (Cyprus weather, solar gains, dynamic behaviour, cooling demand) are not built yet.'),
+      'It is part of a Civil and Environmental Engineering thesis on how insulation, thermal mass, solar gains and the building envelope influence cooling demand in Cyprus; its Dynamic simulation tab simulates the house hour by hour for a year with an EPW weather file (solar gains, thermal mass, ventilation, internal gains) and compares energy-efficiency scenarios by their cooling demand.'),
     h('div', { class: 'welcome-choices' },
       choice('Load the example house', 'welcome-example', 'An illustrative house to explore and edit. Not a real or verified building.', actions.onExample, 'primary'),
       choice('Start a blank project', 'welcome-blank', 'An empty house: add walls, roof, floor, windows and doors yourself.', actions.onBlank),

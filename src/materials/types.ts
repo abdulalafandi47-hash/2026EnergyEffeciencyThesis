@@ -21,6 +21,7 @@ export const MATERIAL_CATEGORIES = [
   'XPS',
   'Mineral wool',
   'Polyurethane',
+  'Timber',
   'Other',
 ] as const;
 

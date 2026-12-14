@@ -160,7 +160,7 @@ describe('building report from the Report tab', () => {
     expect(names.slice(1).map((n) => n.replace(/^building-report-[^.]*?(-elements)?\./, '$1.'))).toEqual(['.md', '.json', '-elements.csv']);
     expect(downloads[0]?.text).toContain('<h1>My envelope report</h1>');
     expect(downloads[0]?.text).toContain('Report test house');
-    expect(downloads[1]?.text).toContain('9 of 14 elements are NOT in the totals');
+    expect(downloads[1]?.text).toContain('2 of 14 elements are NOT in the totals');
     expect(JSON.parse(downloads[2]?.text as string).data.project).toEqual(JSON.parse(JSON.stringify(w.getProject())));
     click(role('b-report-print'));
     expect(printed.at(-1)).toContain('My envelope report');

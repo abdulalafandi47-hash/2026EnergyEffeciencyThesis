@@ -1,0 +1,2 @@
+# Weather files are kept byte-for-byte as downloaded, so their fingerprints match everywhere.
+public/weather/*.epw -text

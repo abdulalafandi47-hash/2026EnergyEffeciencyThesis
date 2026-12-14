@@ -10,6 +10,7 @@ import { mountWallEditor } from './app';
 import type { WallEditorHandle } from './app';
 import { mountBuildingWorkspace } from './buildingWorkspace';
 import type { BuildingWorkspaceHandle } from './buildingWorkspace';
+import type { BundledWeather } from './simulationPanel';
 import { h } from './dom';
 import { browserStore, readKey, STORAGE_KEYS, writeKey } from './storage';
 import type { KeyValueStore } from './storage';
@@ -22,6 +23,8 @@ export type WorkspaceMode = 'wall' | 'building';
 export interface ShellOptions {
   viewerFactory?: ViewerFactory;
   houseViewerFactory?: HouseViewerFactory;
+  /** Weather files shipped with the program, offered in the Dynamic simulation tab. */
+  bundledWeather?: readonly BundledWeather[];
   initialMode?: WorkspaceMode;
   /** Called after every switch (the browser keeps the mode in the address, e.g. #building). */
   onModeChange?: (mode: WorkspaceMode) => void;
@@ -122,6 +125,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
       building = mountBuildingWorkspace(buildingRoot, {
         ...(options.houseViewerFactory ? { houseViewerFactory: options.houseViewerFactory } : {}),
         ...(options.confirm ? { confirm: options.confirm } : {}),
+        ...(options.bundledWeather ? { bundledWeather: options.bundledWeather } : {}),
         getMaterials: () => [...BUILT_IN_MATERIALS, ...wall.getCustomMaterials()],
         onImportMaterials: (records) => wall.importCustomMaterials(records),
         initialUnits: units,

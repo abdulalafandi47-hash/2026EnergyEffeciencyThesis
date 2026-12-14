@@ -389,12 +389,21 @@ describe('the example house', () => {
     expect(p.components.flatMap((c) => ('construction' in c ? c.construction.layers : [])).every((l) => BUILT_IN_MATERIALS.some((m) => m.id === l.materialId))).toBe(true);
   });
 
-  it('invents no window or door values: they are missing data until documented ones are entered', () => {
-    for (const c of p.components) {
-      if (c.type === 'window' || c.type === 'glazed-door') expect([c.uValue, c.gValue, c.shadingFactor]).toEqual([null, null, null]);
-      if (c.type === 'door') expect(c.spec).toEqual({ kind: 'u-value', uValue: null });
+  it('gives every opening labelled values: window U at the Cyprus limit (secondary), demonstration g and shading, a timber door', () => {
+    const glazing = p.components.filter((c): c is Glazing => c.type === 'window' || c.type === 'glazed-door');
+    for (const c of glazing) {
+      expect(c.uValue).toMatchObject({ value: 2.25, status: 'unverified' });
+      expect(c.uValue!.source).toMatch(/Economidou/);
+      expect(c.gValue).toMatchObject({ value: 0.6, status: 'illustrative' });
+      expect(c.shadingFactor?.status).toBe('illustrative');
+      for (const v of [c.uValue!, c.gValue!, c.shadingFactor!]) expect(v.source.length).toBeGreaterThan(20);
     }
-    expect(env.components.filter((r) => r.type === 'window' || r.type === 'glazed-door' || r.type === 'door').every((r) => r.status === 'missing-data')).toBe(true);
+    const shading = (name: string) => glazing.find((c) => c.name === name)!.shadingFactor!.value;
+    expect(shading('South window 1')).toBeLessThan(shading('East window'));
+    expect(shading('North window')).toBe(1);
+    const door = p.components.find((c) => c.type === 'door')!;
+    expect(door.spec).toEqual({ kind: 'layers', construction: { layers: [{ materialId: 'timber-softwood', thicknessM: 0.04 }] } });
+    expect(env.components.filter((r) => r.type === 'window' || r.type === 'glazed-door' || r.type === 'door').some((r) => r.status === 'missing-data')).toBe(false);
   });
 
   it('calculates walls and roof (a heat GAIN on the hot afternoon), excludes the partition, does not support the ground floor', () => {

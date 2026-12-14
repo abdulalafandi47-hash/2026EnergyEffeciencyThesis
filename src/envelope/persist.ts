@@ -165,8 +165,11 @@ function readDocumented(r: Reader, raw: unknown, where: string): DocumentedValue
   const source = r.text(raw.source, `${where} source`, MAX_SOURCE);
   const valueType = r.oneOf<ThermalValueType>(raw.valueType, `${where} value type`, THERMAL_VALUE_TYPES);
   const conditions = raw.conditions === undefined ? '' : r.text(raw.conditions, `${where} conditions`, MAX_SOURCE);
-  // A file cannot make a typed value "verified": the program has not checked it.
-  const status: DataStatus | undefined = raw.status === 'user-defined' ? 'user-defined' : r.fail(`${where} status`, 'a project file may only hold user-defined documented values.');
+  // A file cannot make a value "verified" (the program has not checked it); lower statuses are kept as they were.
+  const status: DataStatus | undefined =
+    raw.status === 'verified' ? r.fail(`${where} status`, 'a project file cannot mark a value verified (this program has not checked it).')
+    : raw.status === 'user-defined' || raw.status === 'unverified' || raw.status === 'illustrative' ? raw.status
+    : r.fail(`${where} status`, 'must be user-defined, unverified or illustrative.');
   if (value === undefined || unit === undefined || source === undefined || valueType === undefined || conditions === undefined || status === undefined) return undefined;
   return { value, unit, source, valueType, ...(conditions !== '' ? { conditions } : {}), status };
 }

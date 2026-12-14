@@ -18,6 +18,7 @@ import type { ShellHandle } from '../src/ui/shell';
 import type { HouseViewer, HouseViewerFactory, HouseViewerHandlers, HouseViewPreset } from '../src/viewer3d';
 import { expectClose } from './helpers/helpers';
 import { chooseValue, click, makeFake, setChecked } from './helpers/ui';
+import { incompleteExample } from './helpers/example';
 
 interface FakeHouseViewer extends HouseViewer {
   layouts: HouseLayout[];
@@ -108,9 +109,9 @@ describe('building workspace: start options', () => {
     const layout = fake.viewer().layouts.at(-1) as HouseLayout;
     const drawn = new Set(layout.boxes.map((b) => b.componentId));
     for (const c of p.components) expect(drawn.has(c.id)).toBe(true);
-    // No invented window/door values: they are reported as missing data, not calculated.
-    expect(resultOf('c8')?.status).toBe('missing-data');
-    expect(resultOf('c14')?.status).toBe('missing-data');
+    // Windows and the timber door carry labelled example values, so they are calculated.
+    expect(resultOf('c8')?.status).toBe('calculated');
+    expect(resultOf('c14')?.status).toBe('calculated');
     expect(resultOf('c6')?.status).toBe('unsupported');
     expect(resultOf('c7')?.status).toBe('excluded');
     expect(resultOf('c1')?.status).toBe('calculated');
@@ -186,7 +187,7 @@ describe('building workspace: components', () => {
 
   it('a documented window U-value (with a source) makes the window calculated', async () => {
     await mount();
-    loadExample();
+    ws.setProject(incompleteExample());
     ws.select('c8');
     typeIn('u-value', '1.8');
     expect(resultOf('c8')?.status).toBe('invalid'); // a value without a source is not used
@@ -429,7 +430,7 @@ describe('building workspace: selection and results', () => {
 
   it('the heat-flux colour mode greys elements without a result', async () => {
     await mount();
-    loadExample();
+    ws.setProject(incompleteExample());
     chooseValue(q<HTMLSelectElement>('#h-colour'), 'flux');
     const colours = fake.viewer().colours.at(-1) as Record<string, string>;
     expect(colours.c6).toBe(NOT_CALCULATED_COLOR); // ground floor: unsupported
@@ -440,7 +441,7 @@ describe('building workspace: selection and results', () => {
 
   it('the heat-flux scale starts at zero, so similar elements get similar colours', async () => {
     await mount();
-    loadExample();
+    ws.setProject(incompleteExample());
     const view = fluxView(ws.getResult());
     expect(view.range?.min).toBe(0);
     const q = (id: string): number => { const r = resultOf(id); return Math.abs(r?.heatFlowW as number) / (r?.dimensions.netAreaM2 as number); };
@@ -451,7 +452,7 @@ describe('building workspace: selection and results', () => {
 
   it('assumptions and the not-included list are shown in their tabs', async () => {
     await mount();
-    loadExample();
+    ws.setProject(incompleteExample());
     click(q('#btab-assumptions'));
     expect(role('envelope-assumptions').querySelectorAll('li').length).toBeGreaterThan(5);
     click(q('#btab-not-included'));

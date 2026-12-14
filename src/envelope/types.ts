@@ -113,9 +113,9 @@ export interface Glazing extends ComponentBase {
   heightM: number;
   /** Overall U-value of the window (U_w), W/(m²·K), from a documented source. */
   uValue: DocumentedValue | null;
-  /** Total solar energy transmittance g (0–1). Stored only: solar gains are not calculated in this stage. */
+  /** Total solar energy transmittance g (0–1). Used by the dynamic simulation for solar gains. */
   gValue: DocumentedValue | null;
-  /** Shading reduction factor (0–1). Stored only. */
+  /** Shading reduction factor (0–1), multiplies g in the dynamic simulation. */
   shadingFactor: DocumentedValue | null;
 }
 

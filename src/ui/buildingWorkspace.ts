@@ -36,6 +36,8 @@ import type { MaterialRecord, ThermalValueType } from '../materials';
 import type { HouseViewerFactory } from '../viewer3d';
 import { buildBuildingReport, buildingReportFileBase, renderBuildingJson, renderElementsCsv, renderHtml, renderMarkdown } from '../report';
 import { createBuildingResultsPanel, flowWords, STATUS_LABEL } from './buildingResults';
+import { createSimulationPanel } from './simulationPanel';
+import type { BundledWeather, SimulationPanel } from './simulationPanel';
 import type { BuildingReportFormat } from './buildingResults';
 import { h, show, tableRegion } from './dom';
 import type { Child } from './dom';
@@ -68,6 +70,8 @@ export interface BuildingWorkspaceOptions {
   store?: KeyValueStore | null;
   /** Receives custom materials that arrive with an opened or restored project (they join the session's materials). */
   onImportMaterials?: (records: readonly MaterialRecord[]) => void;
+  /** Weather files shipped with the program, offered in the Dynamic simulation tab. */
+  bundledWeather?: readonly BundledWeather[];
   /** Units to show and type in (shared with the wall calculator); °C and mm by default. */
   initialUnits?: UnitChoice;
   /** Called when the user chooses other units here. */
@@ -78,6 +82,8 @@ export interface BuildingWorkspaceOptions {
 export type OpenProjectOutcome = { ok: true; warnings: string[] } | { ok: false; error: string };
 
 export interface BuildingWorkspaceHandle {
+  /** The Dynamic simulation tab (weather, settings, scenarios, results). */
+  simulation: SimulationPanel;
   getProject(): BuildingProject;
   setProject(project: BuildingProject): void;
   getResult(): EnvelopeResult;
@@ -793,7 +799,9 @@ export function mountBuildingWorkspace(root: HTMLElement, options: BuildingWorks
     else io.print(renderHtml(model));
     announce(format === 'print' ? 'The print dialog shows the building report; choose "Save as PDF" to keep it as a file.' : 'Building report downloaded.');
   }
+  const simulationPanel = createSimulationPanel({ getProject: () => project, getMaterials: materials, io, ...(options.bundledWeather ? { bundledWeather: options.bundledWeather } : {}) });
   const resultsPanel = createBuildingResultsPanel({
+    simulation: simulationPanel.element,
     onSelect: (id) => select(id),
     onFix: (id) => {
       const c = project.components.find((x) => x.id === id);
@@ -817,8 +825,8 @@ export function mountBuildingWorkspace(root: HTMLElement, options: BuildingWorks
       h('h1', {}, 'Building Thermal Simulator'),
       options.topbarExtra ?? null,
       h('span', { class: 'history-tools' }, undoButton, redoButton),
-      h('span', { class: 'mode-chip' }, 'Steady-state element calculations'),
-      h('details', { class: 'policy' }, h('summary', {}, 'Scope: steady state, not an energy simulation'), h('p', {}, 'Each element is calculated on its own for one constant condition (Q̇ = U·A·ΔT). This is not an hourly, annual or cooling-demand simulation and not a compliance check. Built-in material values are illustrative; window and door values must come from documented sources.')),
+      h('span', { class: 'mode-chip' }, 'Steady-state elements · hourly simulation'),
+      h('details', { class: 'policy' }, h('summary', {}, 'Scope: research estimates, not compliance'), h('p', {}, 'The Envelope results calculate each element on its own for one constant condition (Q̇ = U·A·ΔT). The Dynamic simulation tab runs an hourly, single-zone simulation of the whole house for one year (sensible cooling and heating demand), verified against analytical solutions but not validated against measurements. Neither is a compliance check. Built-in material values are illustrative; window and door values must come from documented sources.')),
     ),
     h('div', { class: 'workspace-body' },
       h('aside', { id: 'b-sidebar', class: 'sidebar', 'aria-label': 'Building inputs' }, projectSection, geometrySection, conditionsSection, componentsSection, editorSection),
@@ -884,6 +892,7 @@ export function mountBuildingWorkspace(root: HTMLElement, options: BuildingWorks
     undoButton.disabled = !history.canUndo;
     redoButton.disabled = !history.canRedo;
     result = calculateEnvelope(project, materials());
+    simulationPanel.projectChanged();
     if (!projectNameHost.contains(document.activeElement)) {
       projectNameHost.replaceChildren(textField('project-name', 'Project name', project.name, (t) => commit({ ...project, name: t }), 120));
     }
@@ -932,6 +941,7 @@ export function mountBuildingWorkspace(root: HTMLElement, options: BuildingWorks
   if (!restoreLast()) setProject(project);
 
   return {
+    simulation: simulationPanel,
     getProject: () => project,
     setProject,
     getResult: () => result,
